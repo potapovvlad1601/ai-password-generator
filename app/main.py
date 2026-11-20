@@ -1,17 +1,9 @@
 import asyncio
 
 from app.ai.ai_assistant import AIAssistant
-from app.ai.base import BaseAIClient
+from app.ai.anthropic_client import AnthropicClient
 from app.generator.models import PasswordSettings
 from app.services.password_service import PasswordService
-
-
-class MockAIClient(BaseAIClient):
-    async def generate_response(self, prompt: str) -> str:
-        print("Prompt successfully generated:")
-        print(prompt)
-
-        return "This is a test response from the AI client."
 
 
 async def main():
@@ -28,7 +20,7 @@ async def main():
 
     print("Generated password length:", len(result.password))
 
-    client = MockAIClient()
+    client = AnthropicClient()
     assistant = AIAssistant(client)
 
     response = await assistant.get_security_advice(

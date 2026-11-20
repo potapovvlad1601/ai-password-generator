@@ -16,10 +16,7 @@ class PasswordService:
     def __init__(self):
         self.analyzer = PasswordAnalyzer()
 
-    def generate_password(
-        self,
-        settings: PasswordSettings,
-    ) -> PasswordResult:
+    def generate_password(self, settings: PasswordSettings) -> PasswordResult:
         generator = PasswordGenerator(settings)
 
         password = generator.generate()
@@ -34,8 +31,5 @@ class PasswordService:
             analysis=analysis,
         )
 
-    def analyze_password(
-        self,
-        password: str,
-    ) -> PasswordAnalysis:
+    def analyze_password(self, password: str) -> PasswordAnalysis:
         return self.analyzer.analyze(password)
