@@ -12,7 +12,7 @@ async def main():
         use_lowercase=True,
         use_uppercase=True,
         use_digits=True,
-        use_symbols=True,
+        use_symbols=False,
     )
 
     password_service = PasswordService()
