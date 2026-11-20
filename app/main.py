@@ -1,44 +1,44 @@
-from app.core.config import settings
+import asyncio
+
+from app.ai.ai_assistant import AIAssistant
+from app.ai.base import BaseAIClient
 from app.generator.models import PasswordSettings
-from app.generator.password_generator import PasswordGenerator
-from app.generator.password_analyzer import PasswordAnalyzer
+from app.services.password_service import PasswordService
 
 
-def main():
-    # 1. Generator settings
-    generator_settings = PasswordSettings(
+class MockAIClient(BaseAIClient):
+    async def generate_response(self, prompt: str) -> str:
+        print("Prompt successfully generated:")
+        print(prompt)
+
+        return "This is a test response from the AI client."
+
+
+async def main():
+    settings = PasswordSettings(
         length=20,
         use_lowercase=True,
         use_uppercase=True,
         use_digits=True,
         use_symbols=True,
-        exclude_ambiguous=True,
     )
 
-    # 2. Generate password
-    generator = PasswordGenerator(generator_settings)
-    password = generator.generate()
+    password_service = PasswordService()
+    result = password_service.generate_password(settings)
 
-    # 3. Analyze password
-    analyzer = PasswordAnalyzer()
-    analysis = analyzer.analyze(
-        password,
-        generator_settings,
+    print("Generated password length:", len(result.password))
+
+    client = MockAIClient()
+    assistant = AIAssistant(client)
+
+    response = await assistant.get_security_advice(
+        settings=settings,
+        analysis=result.analysis,
     )
 
-    print(f"Application: {settings.app_name}")
-    print(f"Password: {password}")
-
-    print("\nPassword analysis:")
-    print(f"Length: {analysis.length}")
-    print(f"Lowercase: {analysis.has_lowercase}")
-    print(f"Uppercase: {analysis.has_uppercase}")
-    print(f"Digits: {analysis.has_digits}")
-    print(f"Symbols: {analysis.has_symbols}")
-    print(f"Alphabet size: {analysis.alphabet_size}")
-    print(f"Entropy: {analysis.entropy_bits:.2f} bits")
-    print(f"Strength: {analysis.strength}")
+    print("\nAI response:")
+    print(response)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

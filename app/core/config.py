@@ -6,6 +6,7 @@ from app.core.exceptions import AIConfigurationError
 
 class Settings(BaseSettings):
     app_name: str = "AI Password Generator"
+    anthropic_model: str = "claude-sonnet-4-5"
 
     anthropic_api_key: SecretStr | None = None
     anthropic_timeout: float = 30.0

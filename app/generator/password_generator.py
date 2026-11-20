@@ -11,6 +11,10 @@ class PasswordGenerator:
     def generate(self) -> str:
         character_groups = self._get_character_groups()
 
+        print("Settings length:", self.settings.length)
+        print("Character groups:", len(character_groups))
+        print("Group sizes:", [len(group) for group in character_groups])
+
         password = [
             secrets.choice(group)
             for group in character_groups
@@ -20,14 +24,23 @@ class PasswordGenerator:
 
         remaining_length = self.settings.length - len(password)
 
+        print("Initial password length:", len(password))
+        print("Remaining length:", remaining_length)
+
         password.extend(
             secrets.choice(all_characters)
             for _ in range(remaining_length)
         )
 
+        print("Length before shuffle:", len(password))
+
         secrets.SystemRandom().shuffle(password)
 
-        return "".join(password)
+        result = "".join(password)
+
+        print("Final password length:", len(result))
+
+        return result
 
     def _get_character_groups(self) -> list[str]:
         groups = []
