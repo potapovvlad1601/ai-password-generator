@@ -38,6 +38,13 @@ def test_length_matches_settings(length):
     assert len(generate(make_settings(length=length))) == length
 
 
+@pytest.mark.parametrize("length", [4, 128])
+def test_boundary_lengths_are_valid(length):
+    settings = make_settings(length=length)
+
+    assert len(generate(settings)) == length
+
+
 # ---------- Состав ----------
 
 def test_contains_every_enabled_group():
@@ -152,6 +159,17 @@ def test_no_groups_enabled_raises():
             use_uppercase=False,
             use_digits=False,
             use_symbols=False,
+        )
+
+
+def test_length_smaller_than_enabled_groups_raises():
+    with pytest.raises(ValidationError):
+        PasswordSettings(
+            length=3,
+            use_lowercase=True,
+            use_uppercase=True,
+            use_digits=True,
+            use_symbols=True,
         )
 
 
