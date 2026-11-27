@@ -57,3 +57,36 @@ class PasswordAnalyzer:
         if entropy_bits < 100:
             return "Strong"
         return "Very strong"
+
+
+class ZxcvbnPasswordAnalyzer:
+    """Оценивает пароль, введённый пользователем, с помощью zxcvbn."""
+
+    _STRENGTH_BY_SCORE = (
+        "Very weak",
+        "Weak",
+        "Moderate",
+        "Strong",
+        "Very strong",
+    )
+
+    def analyze(self, password: str) -> PasswordAnalysis:
+        if not password:
+            raise ValueError("Password cannot be empty.")
+
+        # Импорт отложен: словари zxcvbn нужны только при ручном анализе.
+        from zxcvbn import zxcvbn
+
+        result = zxcvbn(password)
+        score = result["score"]
+
+        return PasswordAnalysis(
+            length=len(password),
+            has_lowercase=any(c.islower() for c in password),
+            has_uppercase=any(c.isupper() for c in password),
+            has_digits=any(c.isdigit() for c in password),
+            has_symbols=any(not c.isalnum() for c in password),
+            alphabet_size=0,
+            entropy_bits=result["guesses_log10"] * log2(10),
+            strength=self._STRENGTH_BY_SCORE[score],
+        )

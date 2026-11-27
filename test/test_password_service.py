@@ -25,26 +25,28 @@ def test_generate_password_returns_generated_password_and_analysis():
     with patch("app.services.password_service.PasswordGenerator") as generator_class:
         generator_class.return_value.generate.return_value = "aB3!password1234"
         service = PasswordService()
-        service.analyzer = Mock()
-        service.analyzer.analyze.return_value = analysis
+        service.generated_password_analyzer = Mock()
+        service.generated_password_analyzer.analyze.return_value = analysis
 
         result = service.generate_password(settings)
 
     assert result.password == "aB3!password1234"
     assert result.analysis is analysis
     generator_class.assert_called_once_with(settings)
-    service.analyzer.analyze.assert_called_once_with(
+    service.generated_password_analyzer.analyze.assert_called_once_with(
         password="aB3!password1234", settings=settings
     )
 
 
-def test_analyze_password_delegates_to_analyzer_without_settings():
+def test_analyze_password_uses_zxcvbn_analyzer_for_user_input():
     service = PasswordService()
-    service.analyzer = Mock()
+    service.user_password_analyzer = Mock()
     analysis = make_analysis()
-    service.analyzer.analyze.return_value = analysis
+    service.user_password_analyzer.analyze.return_value = analysis
 
     result = service.analyze_password("aB3!password1234")
 
     assert result is analysis
-    service.analyzer.analyze.assert_called_once_with("aB3!password1234")
+    service.user_password_analyzer.analyze.assert_called_once_with(
+        "aB3!password1234"
+    )

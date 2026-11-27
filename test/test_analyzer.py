@@ -1,10 +1,12 @@
 from math import log2
+from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 
 from app.generator.character_sets import get_character_groups
 from app.generator.models import PasswordSettings
-from app.generator.password_analyzer import PasswordAnalyzer
+from app.generator.password_analyzer import PasswordAnalyzer, ZxcvbnPasswordAnalyzer
 from app.generator.password_generator import PasswordGenerator
 
 
@@ -168,3 +170,21 @@ def test_strength_end_to_end(analyzer, length, flags, expected):
     settings = make_settings(length=length, **flags)
 
     assert analyzer.analyze("x" * length, settings).strength == expected
+
+
+def test_zxcvbn_analyzer_uses_estimated_guesses_for_manual_password():
+    fake_zxcvbn_module = ModuleType("zxcvbn")
+    fake_zxcvbn_module.zxcvbn = lambda password: {
+        "score": 1,
+        "guesses_log10": 4.0,
+    }
+
+    with patch.dict("sys.modules", {"zxcvbn": fake_zxcvbn_module}):
+        result = ZxcvbnPasswordAnalyzer().analyze("password1")
+
+    assert result.length == 9
+    assert result.has_lowercase is True
+    assert result.has_digits is True
+    assert result.alphabet_size == 0
+    assert result.entropy_bits == pytest.approx(4 * log2(10))
+    assert result.strength == "Weak"
