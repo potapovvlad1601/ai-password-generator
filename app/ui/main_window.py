@@ -13,16 +13,20 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 from PySide6.QtCore import Qt
-
+from app.ui.ai_worker import AIWorker
 from app.generator.models import PasswordSettings
 from app.services.password_service import PasswordService
 
 
 class MainWindow(QMainWindow):
+
     def __init__(self):
         super().__init__()
 
         self.password_service = PasswordService()
+        self.last_generation_settings = None
+        self.last_analysis = None
+        self.ai_worker = None
 
         self.setWindowTitle("AI Password Generator")
         self.setMinimumSize(605, 750)
@@ -209,6 +213,14 @@ class MainWindow(QMainWindow):
         group.setLayout(group_layout)
         layout.addWidget(group)
 
+        self.ai_button = QPushButton(
+            "Получить AI-рекомендации"
+        )
+
+        self.ai_button.setEnabled(False)
+
+        group_layout.addWidget(self.ai_button)
+
     def _connect_signals(self):
         self.generate_button.clicked.connect(
             self.generate_password
@@ -216,6 +228,10 @@ class MainWindow(QMainWindow):
 
         self.analyze_button.clicked.connect(
             self.analyze_manual_password
+        )
+
+        self.ai_button.clicked.connect(
+            self.request_ai_recommendations
         )
 
     def generate_password(self):
@@ -237,6 +253,10 @@ class MainWindow(QMainWindow):
                 result.password
             )
 
+            self.last_generation_settings = settings
+            self.last_analysis = result.analysis
+            self.ai_output.clear()
+            self.ai_button.setEnabled(self.ai_worker is None)
             self._display_analysis(result.analysis)
 
         except ValueError as error:
@@ -290,3 +310,47 @@ class MainWindow(QMainWindow):
         )
 
         self.analysis_output.setPlainText(result)
+
+    def request_ai_recommendations(self):
+        if self.last_generation_settings is None or self.last_analysis is None:
+            QMessageBox.warning(
+                self,
+                "Нет данных для AI",
+                "Сначала сгенерируйте пароль, чтобы получить рекомендации.",
+            )
+            return
+
+        self.ai_button.setEnabled(False)
+        self.ai_output.setPlainText("AI готовит рекомендации...")
+
+        self.ai_worker = AIWorker(
+            settings=self.last_generation_settings,
+            analysis=self.last_analysis,
+        )
+        self.ai_worker.finished_successfully.connect(
+            self._display_ai_recommendations
+        )
+        self.ai_worker.failed.connect(self._display_ai_error)
+        self.ai_worker.finished.connect(self._finish_ai_request)
+        self.ai_worker.start()
+
+    def _display_ai_recommendations(self, recommendations: str):
+        self.ai_output.setPlainText(recommendations)
+
+    def _display_ai_error(self, error_message: str):
+        self.ai_output.setPlainText(
+            "Не удалось получить AI-рекомендации."
+        )
+        QMessageBox.warning(
+            self,
+            "Ошибка AI",
+            error_message,
+        )
+
+    def _finish_ai_request(self):
+        if self.ai_worker is None:
+            return
+
+        self.ai_worker.deleteLater()
+        self.ai_worker = None
+        self.ai_button.setEnabled(True)
